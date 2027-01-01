@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>노인의 결과 - 레트로 픽셀 낚시 & 피자 게임 (v1.1.1)</title>
+<style>
+  * {
+    box-sizing: border-box;
+    user-select: none;
+  }
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: #050000;
+    color: #ff3b3b;
+    font-family: 'Courier New', Courier, monospace;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    overflow: hidden;
+  }
+  #game-wrapper {
+    position: relative;
+    width: 880px;
+    max-width: 98vw;
+    border: 4px solid #ff3b3b;
+    box-shadow: 0 0 25px rgba(255, 59, 59, 0.45);
+    background: #000000;
+  }
+  #top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 14px;
+    border-bottom: 2px solid #ff3b3b;
+    background: #0d0000;
+    font-size: 13px;
+    font-weight: bold;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .stat-group {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .version-badge {
+    border: 1px solid #ffdd59;
+    color: #ffdd59;
+    padding: 2px 6px;
+    font-size: 12px;
+    background: #1a1000;
+  }
+  .btn-group {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  button {
+    background: #000000;
+    color: #ff3b3b;
+    border: 2px solid #ff3b3b;
+    padding: 5px 8px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 0 6px rgba(255, 59, 59, 0.3);
+    transition: all 0.1s;
+  }
+  button:hover:not(:disabled) {
+    background: #ff3b3b;
+    color: #000000;
+  }
+  button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  button.active {
+    background: #ff3b3b;
+    color: #000000;
+  }
+  button.new-ver-btn {
+    border-color: #ffdd59;
+    color: #ffdd59;
+    box-shadow: 0 0 8px rgba(255, 221, 89, 0.35);
+  }
+  button.new-ver-btn:hover:not(:disabled) {
+    background: #ffdd59;
+    color: #000000;
+  }
+  #canvas-container {
+    position: relative;
+    width: 100%;
+    height: 520px;
+    background: #000000;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+  }
+  .overlay-modal {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.92);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    z-index: 20;
+    text-align: center;
+  }
+  .hidden {
+    display: none !important;
+  }
+  .modal-box {
+    border: 3px solid #ff3b3b;
+    background: #080000;
+    padding: 22px;
+    max-width: 720px;
+    width: 92%;
+    max-height: 460px;
+    overflow-y: auto;
+    box-shadow: 0 0 20px rgba(255, 59, 59, 0.5);
+  }
+  .modal-box h2 {
+    margin-top: 0;
+    border-bottom: 2px solid #ff3b3b;
+    padding-bottom: 8px;
+    text-shadow: 0 0 8px #ff3b3b;
+  }
+  input[type="text"] {
+    background: #000000;
+    border: 2px solid #ff3b3b;
+    color: #ff3b3b;
+    padding: 10px 14px;
+    font-size: 16px;
+    font-family: inherit;
+    text-align: center;
+    outline: none;
+    width: 240px;
+    margin: 10px 0;
+  }
+  .error-text {
+    color: #ff8888;
+    font-size: 13px;
+    min-height: 18px;
+    margin-bottom: 8px;
+  }
+  .grid-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 10px;
+    text-align: left;
+    margin: 14px 0;
+  }
+  .card-item {
+    border: 1px solid #ff3b3b;
+    padding: 10px;
+    background: #120000;
+    font-size: 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .card-item.locked {
+    opacity: 0.45;
+    border-style: dashed;
+  }
+  .log-entry {
+    border-left: 3px solid #ffdd59;
+    background: #140400;
+    padding: 10px 14px;
+    margin-bottom: 10px;
+    text-align: left;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .log-entry h3 {
+    margin: 0 0 4px 0;
+    color: #ffdd59;
+    font-size: 14px;
+  }
+  .ver-guide {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    background: #160000;
+    border: 1px solid #ff3b3b;
+    padding: 8px;
+    margin-bottom: 12px;
+    font-size: 12px;
+    flex-wrap: wrap;
+  }
+  .rarity-일반 { color: #ff6b6b; }
+  .rarity-고급 { color: #ff9f43; }
+  .rarity-희귀 { color: #feca57; }
+  .rarity-영웅 { color: #ff4757; text-shadow: 0 0 5px #ff4757; }
+  .rarity-전설 { color: #ffffff; text-shadow: 0 0 8px #ff0000; }
+  .rarity-특수 { color: #ffdd59; text-shadow: 0 0 8px #ff9f1a; }
+
+  #pizza-ui {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  #pizza-controls {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .gallery-card {
+    border: 2px solid #ff3b3b;
+    padding: 8px;
+    background: #000;
+  }
+  .gallery-card img {
+    width: 100%;
+    border: 1px solid #ff3b3b;
+    display: block;
+  }
+  #status-banner {
+    padding: 8px 14px;
+    border-top: 2px solid #ff3b3b;
+    background: #0d0000;
+    font-size: 13px;
+    min-height: 36px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+</style>
+</head>
+<body>
+
+<div id="game-wrapper">
+  <div id="top-bar">
+    <div class="stat-group">
+      <span class="version-badge" id="hud-version">v1.1.1</span>
+      <span>낚시꾼: <strong id="hud-name">-</strong></span>
+      <span>소지금: <strong id="hud-money">0</strong> G</span>
+      <span>미끼: <strong id="hud-bait">기본 지렁이</strong></span>
+    </div>
+    <div class="btn-group">
+      <button id="top-new-ver-btn" class="new-ver-btn hidden" onclick="openNewVersionModal()">새로 나온 버전</button>
+      <button onclick="openModal('changelog-modal')">버전 기록</button>
+      <button id="sound-toggle-btn" onclick="toggleSound()">소리: ON</button>
+      <button onclick="openChangeName()">이름 변경</button>
+      <button onclick="openModal('tutorial-modal')">튜토리얼</button>
+      <button onclick="openShop()">미끼 상점</button>
+      <button onclick="openDex()">물고기 도감</button>
+      <button onclick="openGallery()">피자 자랑</button>
+    </div>
+  </div>
+
+  <div id="canvas-container">
+    <canvas id="gameCanvas" width="880" height="520"></canvas>
+
+    <!-- 인트로 / 이름 설정 화면 -->
+    <div id="intro-modal" class="overlay-modal">
+      <div class="modal-box">
+        <canvas id="introCharCanvas" width="180" height="120" style="margin: 0 auto 10px; display:block;"></canvas>
+        <p id="intro-dialogue" style="font-size:17px; line-height:1.6;">"반갑네. 난 <strong>노인의 결과</strong>네.<br>너의 이름은 뭐지?"</p>
+        <input type="text" id="player-name-input" placeholder="이름을 입력하세요" maxlength="12" />
+        <div id="name-error" class="error-text"></div>
+        <div style="display:flex; gap:10px; justify-content:center;">
+          <button onclick="confirmPlayerName()" style="font-size:15px; padding:10px 22px;">이름 정하기</button>
+          <button id="cancel-rename-btn" class="hidden" onclick="closeAllModals()" style="font-size:15px; padding:10px 16px;">취소</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 새로 나온 버전 적용 모달 (새 콘텐츠·밸런스·버그수정이 추가되었을 때만 나타남) -->
+    <div id="new-version-modal" class="overlay-modal hidden">
+      <div class="modal-box">
+        <h2 style="color:#ffdd59; border-color:#ffdd59;">[ 새로 나온 버전 안내 ]</h2>
+        <div class="ver-guide">
+          <span>버전 표기 규칙: <strong>[업데이트].[밸런스].[버그수정]</strong></span>
+          <span>예) <strong>1.1.1</strong> = 신규 콘텐츠 1 · 밸런스 1 · 버그수정 1</span>
+        </div>
+        <div id="new-version-summary" class="log-entry" style="margin:12px 0;"></div>
+        <p style="font-size:13px; color:#ff9f43;">
+          새로 나온 버전을 적용하면 현재 저장된 이름, 소지금, 도감, 미끼, 피자 갤러리는 그대로 유지됩니다.
+        </p>
+        <div style="display:flex; gap:12px; justify-content:center; margin-top:16px; flex-wrap:wrap;">
+          <button class="new-ver-btn" onclick="applyNewVersion()" style="padding:10px 20px; font-size:14px;">새로 나온 버전 적용하기</button>
+          <button onclick="closeAllModals()" style="padding:10px 18px; font-size:14px;">닫기</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 버전 기록(로그) 모달 -->
+    <div id="changelog-modal" class="overlay-modal hidden">
+      <div class="modal-box">
+        <h2 style="color:#ffdd59; border-color:#ffdd59;">[ 버전 기록 (0.0.0 체계) ]</h2>
+        <div class="ver-guide">
+          <span><strong>왼쪽 (X.0.0)</strong>: 새로운 콘텐츠(업데이트)</span>
+          <span><strong>가운데 (0.X.0)</strong>: 게임 밸런스 조정</span>
+          <span><strong>오른쪽 (0.0.X)</strong>: 버그 수정</span>
+        </div>
+        <div class="log-entry">
+          <h3>v1.1.1 (현재 최신 버전)</h3>
+          • <strong>[업데이트 - 1]</strong> 3자리 버전 체계(업데이트.밸런스.버그수정) 및 <strong>새로 나온 버전</strong> 버튼 개편 (새 콘텐츠·밸런스·버그수정이 새로 만들어질 때만 버튼이 나타남)<br>
+          • <strong>[밸런스 - 1]</strong> 미끼 상점 가격 책정 (기본 지렁이 10G, 붉은 글리치 미끼 250G, 치카의 피자 조각 600G, 심연의 황금 떡밥 1,200G)<br>
+          • <strong>[버그수정 - 1]</strong> 이전 버전 주소로 되돌아가던 롤백 버그 수정 및 최신 배포 주소(6b3794b71621b00eeb41a9de--clever-gumdrop-77fef6.netlify.app) 기준 버전 검증 적용
+        </div>
+        <div class="log-entry">
+          <h3>v1.0.0 (초기 정식 버전)</h3>
+          • <strong>[업데이트 - 1]</strong> 노인의 결과 인트로, 중복 방지 이름 설정(F5 영구 유지), 8비트 낚시 효과음, 21종 물고기 도감, 치카 피자 만들기(치즈 연속 뿌리기·자랑 갤러리) 구현
+        </div>
+        <button onclick="closeAllModals()">확인 및 닫기</button>
+      </div>
+    </div>
+
+    <!-- 튜토리얼 모달 -->
+    <div id="tutorial-modal" class="overlay-modal hidden">
+      <div class="modal-box">
+        <h2>[ 조작법 & 튜토리얼 ]</h2>
+        <p style="line-height:1.8; text-align:left;">
+          • <strong>이동하기</strong>: <strong>W</strong>(위), <strong>A</strong>(왼쪽), <strong>S</strong>(아래), <strong>D</strong>(오른쪽) 키로 맵을 자유롭게 이동합니다.<br>
+          • <strong>낚시하기</strong>: 연못 근처로 다가가 <strong>스페이스바(Space)</strong>를 누르면 앉아서 낚싯대를 던집니다.<br>
+          • <strong>물고기 낚기</strong>: 입질(<strong>!</strong>) 신호음과 느낌표가 뜨면 <strong>스페이스바</strong>를 다시 눌러 낚아 올리세요!<br>
+          • <strong>미끼 구매</strong>: 물고기를 낚아 모은 골드(G)로 <strong>미끼 상점</strong>에서 고성능 미끼를 구매할 수 있습니다.<br>
+          • <strong>특수 이벤트</strong>: 희귀한 <strong>치카</strong>를 잡으면 피자 만들기 미니게임이 열립니다!
+        </p>
+        <button onclick="closeAllModals()">확인 (게임 시작)</button>
+      </div>
+    </div>
+
+    <!-- 미끼 상점 모달 -->
+    <div id="shop-modal" class="overlay-modal hidden">
+      <div class="modal-box">
+        <h2>[ 노인의 미끼 상점 ]</h2>
+        <p style="font-size:13px;">보유 골드: <strong id="shop-money-display">0</strong> G (한 번 구매한 미끼는 영구적으로 장착할 수 있습니다)</p>
+        <div id="shop-list" class="grid-list"></div>
+        <button onclick="closeAllModals()">닫기</button>
+      </div>
+    </div>
+
+    <!-- 물고기 도감 모달 -->
+    <div id="dex-modal" class="overlay-modal hidden">
+      <div class="modal-box">
+        <h2>[ 붉은 연못 물고기 도감 (총 21종) ]</h2>
+        <p id="dex-summary" style="font-size:13px;"></p>
+        <div id="dex-list" class="grid-list"></div>
+        <button onclick="closeAllModals()">닫기</button>
+      </div>
+    </div>
+
+    <!-- 치카 선택지 모달 -->
+    <div id="chica-choice-modal" class="overlay-modal hidden">
+      <div class="modal-box">
+        <h2>★ 특수 조우 ★</h2>
+        <p style="font-size:18px; margin:20px 0;">"치카를 잡았습니다!<br>피자 만들기로 넘어갈까요?"</p>
+        <div style="display:flex; gap:16px; justify-content:center;">
+          <button onclick="startPizzaGame()" style="padding:10px 24px; font-size:15px;">예 (피자 만들기)</button>
+          <button onclick="closeAllModals()" style="padding:10px 24px; font-size:15px;">아니오 (계속 낚시)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 피자 만들기 미니게임 모달 -->
+    <div id="pizza-modal" class="overlay-modal hidden">
+      <div class="modal-box" style="max-width:740px;">
+        <h2>[ 치카의 무한 토핑 피자 만들기 ]</h2>
+        <p style="font-size:12px; margin:4px 0;">재료를 선택한 뒤 피자 위를 클릭하세요! <strong>치즈는 마우스를 누르고 있는 동안 계속 뿌려집니다.</strong></p>
+        <div id="pizza-ui">
+          <div id="pizza-controls">
+            <button id="top-sauce" class="active" onclick="selectTopping('sauce')">토마토 소스</button>
+            <button id="top-cheese" onclick="selectTopping('cheese')">치즈 (꾹 누르기)</button>
+            <button id="top-pepperoni" onclick="selectTopping('pepperoni')">페퍼로니 (무한)</button>
+            <button id="top-mushroom" onclick="selectTopping('mushroom')">버섯 (무한)</button>
+            <button id="top-olive" onclick="selectTopping('olive')">올리브 (무한)</button>
+            <button onclick="resetPizza()">도우 초기화</button>
+          </div>
+          <canvas id="pizzaCanvas" width="300" height="300" style="width:260px; height:260px; border:2px solid #ff3b3b; cursor:crosshair; background:#140000;"></canvas>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+            <button onclick="captureAndSharePizza()" style="padding:8px 16px;">📸 사진 찍어서 자랑에 올리기</button>
+            <button onclick="finishPizzaGame()" style="padding:8px 16px;">완성하고 낚시터로 복귀 (+300G)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 피자 자랑 갤러리 모달 -->
+    <div id="gallery-modal" class="overlay-modal hidden">
+      <div class="modal-box">
+        <h2>[ 피자 자랑하기 갤러리 ]</h2>
+        <div id="gallery-list" class="gallery-grid"></div>
+        <button onclick="closeAllModals()" style="margin-top:14px;">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="status-banner">
+    <span id="status-text">WASD로 이동하고 연못 근처에서 스페이스바를 눌러 낚시를 시작하세요.</span>
+    <span id="catch-alert" style="font-weight:bold;"></span>
+  </div>
+</div>
+
+<script>
+// 0.0.0 버전 체계: [업데이트(새 콘텐츠)].[밸런스].[버그수정]
+const VERSION_TUPLE = [1, 1, 1];
+const CURRENT_VERSION_STR = VERSION_TUPLE.join('.');
+const LATEST_RELEASE_NOTES = {
+  version: CURRENT_VERSION_STR,
+  contentUpdate: '새로 나온 버전 버튼(업데이트.밸런스.버그수정 0.0.0 표기법) 추가',
+  balanceChange: '미끼 상점 가격 책정 (10G ~ 1,200G)',
+  bugFix: '이전 버전으로 되돌아가던 롤백 버그 수정'
+};
+const GAME_SITE_URL = "https://6b3794b71621b00eeb41a9de--clever-gumdrop-77fef6.netlify.app/";
+const STORAGE_KEY = 'omc_retro_fishing_save_v2';
+const ACKNOWLEDGED_VER_KEY = 'omc_acknowledged_semver';
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+// --- Web Audio API 레트로 8비트 효과음 엔진 ---
+let audioCtx = null;
+let soundEnabled = true;
+
+function initAudio() {
+  if (!audioCtx) {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (AudioContext) audioCtx = new AudioContext();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+}
+
+function toggleSound() {
+  initAudio();
+  soundEnabled = !soundEnabled;
+  document.getElementById('sound-toggle-btn').textContent = soundEnabled ? '소리: ON' : '소리: OFF';
+}
+
+function playTone(freq, type, duration, delay = 0, vol = 0.14) {
+  if (!soundEnabled) return;
+  initAudio();
+  if (!audioCtx) return;
+
+  const now = audioCtx.currentTime + delay;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, now);
+
+  gain.gain.setValueAtTime(vol, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(now);
+  osc.stop(now + duration);
+}
+
+function playCastSound() {
+  if (!soundEnabled) return;
+  initAudio();
+  if (!audioCtx) return;
+
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(520, now);
+  osc.frequency.exponentialRampToValueAtTime(160, now + 0.18);
+  gain.gain.setValueAtTime(0.15, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(now);
+  osc.stop(now + 0.18);
+
+  playTone(300, 'sine', 0.08, 0.18, 0.16);
+  playTone(480, 'sine', 0.11, 0.23, 0.16);
+}
+
+function playBiteSound() {
+  playTone(880, 'square', 0.09, 0, 0.16);
+  playTone(1174.66, 'square', 0.14, 0.10, 0.18);
+}
+
+function playCatchSound(isRare) {
+  if (isRare) {
+    playTone(523.25, 'square', 0.1, 0, 0.15);
+    playTone(659.25, 'square', 0.1, 0.1, 0.15);
+    playTone(783.99, 'square', 0.1, 0.2, 0.15);
+    playTone(1046.50, 'square', 0.28, 0.3, 0.18);
+  } else {
+    playTone(440, 'triangle', 0.1, 0, 0.16);
+    playTone(587.33, 'triangle', 0.1, 0.1, 0.16);
+    playTone(880, 'triangle', 0.22, 0.2, 0.18);
+  }
+}
+
+function playMissSound() {
+  playTone(260, 'sawtooth', 0.14, 0, 0.12);
+  playTone(175, 'sawtooth', 0.22, 0.14, 0.12);
+}
+
+// --- 게임 상태 및 저장(localStorage) ---
+let playerName = '';
+let usedNames = ['노인의 결과', '프레디', '치카', '보니', '폭시'];
+let money = 0;
+let currentBaitId = 0;
+let ownedBaits = [0];
+let gameStarted = false;
+let caughtDex = {};
+let pizzaGallery = [];
+
+function saveGameData() {
+  const data = {
+    playerName,
+    usedNames,
+    money,
+    currentBaitId,
+    ownedBaits,
+    caughtDex,
+    pizzaGallery
+  };
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  } catch (e) {
+    console.warn('저장 공간 부족:', e);
+  }
+}
+
+function loadGameData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return false;
+    const data = JSON.parse(raw);
+    if (data && data.playerName) {
+      playerName = data.playerName;
+      usedNames = Array.isArray(data.usedNames) ? data.usedNames : usedNames;
+      money = typeof data.money === 'number' ? data.money : 0;
+      currentBaitId = typeof data.currentBaitId === 'number' ? data.currentBaitId : 0;
+      ownedBaits = Array.isArray(data.ownedBaits) ? data.ownedBaits : [0];
+      if (!ownedBaits.includes(0)) ownedBaits.push(0);
+      caughtDex = data.caughtDex || {};
+      pizzaGallery = Array.isArray(data.pizzaGallery) ? data.pizzaGallery : [];
+      return true;
+    }
+  } catch (e) {
+    console.warn('불러오기 오류:', e);
+  }
+  return false;
+}
+
+// --- 0.0.0 버전 비교 및 "새로 나온 버전" 관리 ---
+function parseSemver(verStr) {
+  if (!verStr) return [0, 0, 0];
+  const parts = verStr.split('.').map(n => parseInt(n, 10) || 0);
+  return [parts[0] || 0, parts[1] || 0, parts[2] || 0];
+}
+
+function isVersionNewer(candidateTuple, savedTuple) {
+  for (let i = 0; i < 3; i++) {
+    if (candidateTuple[i] > savedTuple[i]) return true;
+    if (candidateTuple[i] < savedTuple[i]) return false;
+  }
+  return false;
+}
+
+function getSavedVersionTuple() {
+  try {
+    return parseSemver(localStorage.getItem(ACKNOWLEDGED_VER_KEY));
+  } catch (e) {
+    return [0, 0, 0];
+  }
+}
+
+function checkNewVersionAvailable() {
+  return isVersionNewer(VERSION_TUPLE, getSavedVersionTuple());
+}
+
+function refreshVersionUI() {
+  document.getElementById('hud-version').textContent = `v${CURRENT_VERSION_STR}`;
+  const newVerBtn = document.getElementById('top-new-ver-btn');
+  const summaryEl = document.getElementById('new-version-summary');
+
+  if (summaryEl) {
+    summaryEl.innerHTML = `
+      <h3>새로 나온 버전: v${LATEST_RELEASE_NOTES.version}</h3>
+      • <strong>[업데이트 - 왼쪽]</strong> ${LATEST_RELEASE_NOTES.contentUpdate}<br>
+      • <strong>[밸런스 - 가운데]</strong> ${LATEST_RELEASE_NOTES.balanceChange}<br>
+      • <strong>[버그수정 - 오른쪽]</strong> ${LATEST_RELEASE_NOTES.bugFix}
+    `;
+  }
+
+  // 새 콘텐츠(업데이트), 밸런스, 버그수정 중 하나라도 새로 올라왔을 때만 버튼 표시
+  if (checkNewVersionAvailable()) {
+    newVerBtn.textContent = `새로 나온 버전 (v${CURRENT_VERSION_STR})`;
+    newVerBtn.classList.remove('hidden');
+  } else {
+    newVerBtn.classList.add('hidden');
+  }
+}
+
+function openNewVersionModal() {
+  initAudio();
+  if (!checkNewVersionAvailable()) return;
+  playTone(660, 'square', 0.08, 0, 0.12);
+  refreshVersionUI();
+  openModal('new-version-modal');
+}
+
+function applyNewVersion() {
+  if (!checkNewVersionAvailable()) return;
+  saveGameData();
+  try {
+    localStorage.setItem(ACKNOWLEDGED_VER_KEY, CURRENT_VERSION_STR);
+  } catch (e) {}
+  playCatchSound(true);
+
+  const currentHost = window.location.origin;
+  const targetOrigin = new URL(GAME_SITE_URL).origin;
+
+  if (currentHost === targetOrigin || window.location.protocol === 'file:') {
+    refreshVersionUI();
+    closeAllModals();
+    setStatus(`새로 나온 버전 v${CURRENT_VERSION_STR} 적용이 완료되었습니다!`);
+  } else {
+    const sep = GAME_SITE_URL.includes('?') ? '&' : '?';
+    setTimeout(() => {
+      window.location.href = GAME_SITE_URL + sep + 'ver=' + CURRENT_VERSION_STR;
+    }, 180);
+  }
+}
+
+// 플레이어 상태
+const player = {
+  x: 195,
+  y: 255,
+  speed: 3.2,
+  isFishing: false,
+  fishingState: 'idle',
+  biteTimer: 0,
+  biteWindow: 0
+};
+
+const keys = { w: false, a: false, s: false, d: false };
+const pond = { cx: 485, cy: 265, rx: 165, ry: 95 };
+
+const baits = [
+  { id: 0, name: '기본 지렁이', price: 10, speedMult: 1.0, rareBonus: 0, desc: '기본 지렁이 미끼 (최초 1개 기본 보유). 평범한 입질 속도.' },
+  { id: 1, name: '붉은 글리치 미끼', price: 250, speedMult: 1.35, rareBonus: 12, desc: '입질 속도가 35% 빨라지고 희귀 물고기 확률이 상승합니다.' },
+  { id: 2, name: '치카의 피자 조각', price: 600, speedMult: 1.5, rareBonus: 18, desc: '입질 속도 50% 증가! 특수 캐릭터 [치카]가 나타날 확률이 대폭 상승합니다.' },
+  { id: 3, name: '심연의 황금 떡밥', price: 1200, speedMult: 1.65, rareBonus: 30, desc: '최고급 미끼. 영웅 및 전설 등급 어종을 낚을 확률이 극대화됩니다.' }
+];
+
+const fishDB = [
+  { id: 1, name: '붉은 송사리', rarity: '일반', basePrice: 15, minW: 0.1, maxW: 0.4 },
+  { id: 2, name: '픽셀 붕어', rarity: '일반', basePrice: 25, minW: 0.5, maxW: 1.5 },
+  { id: 3, name: '스캔라인 피라미', rarity: '일반', basePrice: 20, minW: 0.2, maxW: 0.6 },
+  { id: 4, name: '그림자 미꾸라지', rarity: '일반', basePrice: 30, minW: 0.3, maxW: 0.9 },
+  { id: 5, name: '검은 연못 메기', rarity: '일반', basePrice: 40, minW: 1.2, maxW: 3.5 },
+  { id: 6, name: '녹슨 깡통 물고기', rarity: '일반', basePrice: 10, minW: 0.4, maxW: 0.8 },
+  { id: 7, name: '붉은 비늘 잉어', rarity: '고급', basePrice: 65, minW: 2.0, maxW: 5.5 },
+  { id: 8, name: '8비트 쏘가리', rarity: '고급', basePrice: 80, minW: 1.5, maxW: 4.0 },
+  { id: 9, name: '네온 해파리', rarity: '고급', basePrice: 75, minW: 0.5, maxW: 1.8 },
+  { id: 10, name: '가시 복어', rarity: '고급', basePrice: 90, minW: 0.8, maxW: 2.2 },
+  { id: 11, name: '심야의 장어', rarity: '고급', basePrice: 95, minW: 1.0, maxW: 3.2 },
+  { id: 12, name: '글리치 가오리', rarity: '희귀', basePrice: 160, minW: 4.0, maxW: 12.0 },
+  { id: 13, name: '수정 연어', rarity: '희귀', basePrice: 180, minW: 3.0, maxW: 8.5 },
+  { id: 14, name: '붉은 달 참치', rarity: '희귀', basePrice: 220, minW: 15.0, maxW: 45.0 },
+  { id: 15, name: '유령 아귀', rarity: '희귀', basePrice: 200, minW: 5.0, maxW: 14.0 },
+  { id: 16, name: '4층의 철갑상어', rarity: '영웅', basePrice: 380, minW: 25.0, maxW: 70.0 },
+  { id: 17, name: '악몽의 백상아리', rarity: '영웅', basePrice: 450, minW: 80.0, maxW: 210.0 },
+  { id: 18, name: '차원 균열 개복치', rarity: '영웅', basePrice: 500, minW: 120.0, maxW: 350.0 },
+  { id: 19, name: '영원한 코드의 리바이어던', rarity: '전설', basePrice: 1000, minW: 500.0, maxW: 999.0 },
+  { id: 20, name: '노인의 황금 악어어', rarity: '전설', basePrice: 1200, minW: 300.0, maxW: 777.0 },
+  { id: 21, name: '치카 (특수 캐릭터)', rarity: '특수', basePrice: 300, minW: 45.0, maxW: 55.0, isChica: true }
+];
+
+const crocSprite = [
+  "00111000000000000000000001",
+  "00111111100000000000000011",
+  "00111111100000000000000110",
+  "00111010100000000000001100",
+  "00111000000000000000011000",
+  "00111010100000000000110000",
+  "00111111000000000001100000",
+  "01111100000000000011000000",
+  "01111111100000000110000000",
+  "01111100110000001100000000",
+  "01111100011111111000000000",
+  "11111100000000000000000000",
+  "11111111100000000000000000",
+  "01111111110000000000000000"
+];
+
+function drawPixelCroc(targetCtx, x, y, scale, withRod) {
+  targetCtx.save();
+  targetCtx.shadowColor = '#ff3b3b';
+  targetCtx.shadowBlur = 10;
+  targetCtx.fillStyle = '#ff3b3b';
+
+  const offsetY = withRod ? 3 : 0;
+
+  for (let r = 0; r < crocSprite.length; r++) {
+    for (let c = 0; c < crocSprite[r].length; c++) {
+      if (!withRod && c >= 10) continue;
+      if (crocSprite[r][c] === '1') {
+        targetCtx.fillRect(x + c * scale, y + offsetY + r * scale, scale, scale);
+      }
+    }
+  }
+
+  if (withRod) {
+    const lineX = x + 25 * scale;
+    const lineTopY = y + offsetY + 1 * scale;
+    const lineBottomY = y + offsetY + 14 * scale;
+    targetCtx.fillRect(lineX, lineTopY, scale * 0.8, lineBottomY - lineTopY);
+
+    if (player.fishingState === 'biting') {
+      targetCtx.fillStyle = '#ffffff';
+      targetCtx.fillRect(lineX - 4, lineBottomY - 2, 12, 8);
+      targetCtx.font = 'bold 20px Courier New';
+      targetCtx.fillText('!', lineX - 3, lineTopY - 8);
+    }
+  }
+  targetCtx.restore();
+}
+
+const introCtx = document.getElementById('introCharCanvas').getContext('2d');
+drawPixelCroc(introCtx, 25, 25, 5, true);
+
+function drawPixelTree(x, y, w, h) {
+  ctx.fillStyle = '#ff3b3b';
+  const rows = 14;
+  const rowH = h / rows;
+  for (let i = 0; i < rows; i++) {
+    if (i % 2 === 1) continue;
+    let ratio = (i + 1) / rows;
+    if (i >= rows - 2) ratio = 0.25;
+    const curW = w * ratio;
+    ctx.fillRect(x - curW / 2, y + i * rowH, curW, rowH * 0.85);
+  }
+}
+
+function drawScene() {
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  for (let tx = 45; tx <= 835; tx += 79) {
+    drawPixelTree(tx, 12, 56, 54);
+    drawPixelTree(tx, 452, 56, 54);
+  }
+  for (let ty = 85; ty <= 400; ty += 63) {
+    drawPixelTree(45, ty, 56, 54);
+    drawPixelTree(835, ty, 56, 54);
+  }
+
+  ctx.fillStyle = '#ff3b3b';
+  for (let dy = -pond.ry; dy <= pond.ry; dy += 4) {
+    const normY = dy / pond.ry;
+    const halfW = pond.rx * Math.sqrt(Math.max(0, 1 - normY * normY));
+    ctx.fillRect(pond.cx - halfW, pond.cy + dy, halfW * 2, 2);
+  }
+
+  drawPixelTree(pond.cx - 10, pond.cy - pond.ry - 42, 42, 42);
+  drawPixelCroc(ctx, player.x, player.y, 4, player.isFishing);
+}
+
+function openChangeName() {
+  initAudio();
+  document.getElementById('intro-dialogue').innerHTML = `"새로운 이름을 정하려는가, <strong>${playerName}</strong>?<br>새로 부를 이름을 알려주게."`;
+  document.getElementById('player-name-input').value = '';
+  document.getElementById('name-error').textContent = '';
+  document.getElementById('cancel-rename-btn').classList.remove('hidden');
+  openModal('intro-modal');
+}
+
+function confirmPlayerName() {
+  initAudio();
+  const input = document.getElementById('player-name-input').value.trim();
+  const errEl = document.getElementById('name-error');
+  if (!input) {
+    errEl.textContent = '이름을 입력해 주게나.';
+    playMissSound();
+    return;
+  }
+  if (usedNames.includes(input)) {
+    errEl.textContent = '이미 존재하는 이름일세! 다른 이름을 정하게.';
+    playMissSound();
+    return;
+  }
+
+  const isFirstTime = !gameStarted;
+  usedNames.push(input);
+  playerName = input;
+  document.getElementById('hud-name').textContent = playerName;
+  saveGameData();
+
+  playCatchSound(false);
+  document.getElementById('intro-modal').classList.add('hidden');
+  if (isFirstTime) {
+    gameStarted = true;
+    openModal('tutorial-modal');
+  } else {
+    setStatus(`이름이 [${playerName}](으)로 변경되어 자동 저장되었습니다.`);
+  }
+}
+
+function openModal(id) {
+  closeAllModals();
+  document.getElementById(id).classList.remove('hidden');
+}
+
+function closeAllModals() {
+  document.querySelectorAll('.overlay-modal').forEach(el => {
+    if (el.id !== 'intro-modal' || gameStarted) {
+      el.classList.add('hidden');
+    }
+  });
+}
+
+function openShop() {
+  document.getElementById('shop-money-display').textContent = money;
+  const list = document.getElementById('shop-list');
+  list.innerHTML = '';
+  baits.forEach(b => {
+    const isOwned = ownedBaits.includes(b.id);
+    const isEquipped = b.id === currentBaitId;
+    const canAfford = money >= b.price;
+
+    const div = document.createElement('div');
+    div.className = 'card-item';
+
+    const priceLabel = `${b.price.toLocaleString()} G`;
+    let btnHtml = '';
+    if (isEquipped) {
+      btnHtml = `<button disabled>장착 중 (보유함)</button>`;
+    } else if (isOwned) {
+      btnHtml = `<button onclick="equipBait(${b.id})">장착하기 (보유함)</button>`;
+    } else {
+      btnHtml = `<button onclick="buyBait(${b.id})" ${canAfford ? '' : 'disabled'}>${canAfford ? `구매하기 (${b.price} G)` : `골드 부족 (${b.price} G)`}</button>`;
+    }
+
+    div.innerHTML = `
+      <div>
+        <strong>${b.name}</strong><br>
+        <span style="color:#ffdd59;">판매 가격: ${priceLabel}</span><br>
+        <p style="margin:6px 0;">${b.desc}</p>
+      </div>
+      <div>${btnHtml}</div>
+    `;
+    list.appendChild(div);
+  });
+  openModal('shop-modal');
+}
+
+function buyBait(id) {
+  initAudio();
+  const bait = baits.find(b => b.id === id);
+  if (!bait || ownedBaits.includes(id)) return;
+  if (money < bait.price) {
+    playMissSound();
+    return;
+  }
+
+  money -= bait.price;
+  ownedBaits.push(id);
+  currentBaitId = id;
+  document.getElementById('hud-money').textContent = money;
+  document.getElementById('hud-bait').textContent = bait.name;
+  saveGameData();
+  playCatchSound(false);
+  setStatus(`[${bait.name}]를 ${bait.price}G에 구매하여 장착했습니다!`);
+  openShop();
+}
+
+function equipBait(id) {
+  initAudio();
+  if (!ownedBaits.includes(id)) return;
+  currentBaitId = id;
+  const bait = baits.find(b => b.id === id);
+  document.getElementById('hud-bait').textContent = bait.name;
+  saveGameData();
+  playTone(600, 'sine', 0.1, 0, 0.12);
+  setStatus(`미끼를 [${bait.name}](으)로 교체했습니다.`);
+  openShop();
+}
+
+function openDex() {
+  const list = document.getElementById('dex-list');
+  list.innerHTML = '';
+  const caughtCount = Object.keys(caughtDex).length;
+  document.getElementById('dex-summary').textContent = `수집 현황: ${caughtCount} / ${fishDB.length} 종`;
+
+  fishDB.forEach(f => {
+    const record = caughtDex[f.id];
+    const div = document.createElement('div');
+    div.className = 'card-item' + (record ? '' : ' locked');
+    if (record) {
+      div.innerHTML = `
+        <strong class="rarity-${f.rarity}">[${f.rarity}] ${f.name}</strong><br>
+        잡은 횟수: ${record.count}마리<br>
+        최고 무게: ${record.maxWeight.toFixed(2)} kg<br>
+        기준 가격: ${f.basePrice} G ~
+      `;
+    } else {
+      div.innerHTML = `
+        <strong class="rarity-${f.rarity}">[${f.rarity}] ???</strong><br>
+        아직 발견하지 못한 어종입니다.
+      `;
+    }
+    list.appendChild(div);
+  });
+  openModal('dex-modal');
+}
+
+function setStatus(msg, alertMsg = '') {
+  document.getElementById('status-text').textContent = msg;
+  document.getElementById('catch-alert').textContent = alertMsg;
+}
+
+function isNearPond() {
+  const px = player.x + 25;
+  const py = player.y + 30;
+  const dx = (px - pond.cx) / (pond.rx + 65);
+  const dy = (py - pond.cy) / (pond.ry + 65);
+  return (dx * dx + dy * dy) <= 1.0;
+}
+
+function isInsidePond(nx, ny) {
+  const px = nx + 20;
+  const py = ny + 30;
+  const dx = (px - pond.cx) / (pond.rx - 10);
+  const dy = (py - pond.cy) / (pond.ry - 10);
+  return (dx * dx + dy * dy) < 1.0;
+}
+
+function rollFish() {
+  const bait = baits.find(b => b.id === currentBaitId) || baits[0];
+  const chicaChance = currentBaitId === 2 ? 0.38 : 0.12;
+  if (Math.random() < chicaChance) {
+    return fishDB.find(f => f.isChica);
+  }
+
+  const r = Math.random() * 100 + bait.rareBonus;
+  let targetRarity = '일반';
+  if (r > 108) targetRarity = '전설';
+  else if (r > 94) targetRarity = '영웅';
+  else if (r > 76) targetRarity = '희귀';
+  else if (r > 48) targetRarity = '고급';
+
+  const pool = fishDB.filter(f => f.rarity === targetRarity && !f.isChica);
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+function catchFish() {
+  const fish = rollFish();
+  const weight = fish.minW + Math.random() * (fish.maxW - fish.minW);
+  const weightBonus = Math.round((weight / fish.maxW) * fish.basePrice * 0.5);
+  const sellPrice = fish.basePrice + weightBonus;
+
+  money += sellPrice;
+  document.getElementById('hud-money').textContent = money;
+
+  if (!caughtDex[fish.id]) {
+    caughtDex[fish.id] = { count: 0, maxWeight: 0 };
+  }
+  caughtDex[fish.id].count += 1;
+  if (weight > caughtDex[fish.id].maxWeight) {
+    caughtDex[fish.id].maxWeight = weight;
+  }
+
+  saveGameData();
+
+  const isRare = ['희귀', '영웅', '전설', '특수'].includes(fish.rarity);
+  playCatchSound(isRare);
+
+  player.isFishing = false;
+  player.fishingState = 'idle';
+
+  setStatus(
+    `낚시 성공! [${fish.rarity}] ${fish.name} | 무게: ${weight.toFixed(2)}kg | 판매가: +${sellPrice}G`,
+    `+${sellPrice} G 획득!`
+  );
+
+  if (fish.isChica) {
+    openModal('chica-choice-modal');
+  }
+}
+
+window.addEventListener('keydown', (e) => {
+  if (!gameStarted) return;
+  const anyModalOpen = Array.from(document.querySelectorAll('.overlay-modal')).some(m => !m.classList.contains('hidden'));
+  if (anyModalOpen) return;
+
+  const k = e.key.toLowerCase();
+  if (k === 'w' || k === 'a' || k === 's' || k === 'd') {
+    keys[k] = true;
+    if (player.isFishing) {
+      player.isFishing = false;
+      player.fishingState = 'idle';
+      setStatus('이동을 시작하여 낚싯대를 접었습니다.');
+    }
+  }
+
+  if (e.code === 'Space') {
+    e.preventDefault();
+    initAudio();
+    if (!player.isFishing) {
+      if (isNearPond()) {
+        player.isFishing = true;
+        player.fishingState = 'waiting';
+        const bait = baits.find(b => b.id === currentBaitId) || baits[0];
+        player.biteTimer = Math.round((90 + Math.random() * 110) / bait.speedMult);
+        playCastSound();
+        setStatus('앉아서 낚싯대를 던졌습니다... 입질을 기다리는 중...');
+      } else {
+        playMissSound();
+        setStatus('연못에 조금 더 가까이 다가가서 스페이스바를 누르세요!');
+      }
+    } else if (player.fishingState === 'waiting') {
+      player.isFishing = false;
+      player.fishingState = 'idle';
+      playMissSound();
+      setStatus('너무 일찍 낚싯대를 거두었습니다.');
+    } else if (player.fishingState === 'biting') {
+      catchFish();
+    }
+  }
+});
+
+window.addEventListener('keyup', (e) => {
+  const k = e.key.toLowerCase();
+  if (k in keys) keys[k] = false;
+});
+
+function update() {
+  if (gameStarted) {
+    let dx = 0;
+    let dy = 0;
+    if (keys.w) dy -= player.speed;
+    if (keys.s) dy += player.speed;
+    if (keys.a) dx -= player.speed;
+    if (keys.d) dx += player.speed;
+
+    if (dx !== 0 || dy !== 0) {
+      player.isFishing = false;
+      player.fishingState = 'idle';
+      const nx = Math.max(82, Math.min(755, player.x + dx));
+      const ny = Math.max(72, Math.min(395, player.y + dy));
+      if (!isInsidePond(nx, ny)) {
+        player.x = nx;
+        player.y = ny;
+      }
+    }
+
+    if (player.isFishing) {
+      if (player.fishingState === 'waiting') {
+        player.biteTimer--;
+        if (player.biteTimer <= 0) {
+          player.fishingState = 'biting';
+          player.biteWindow = 85;
+          playBiteSound();
+          setStatus('입질이 왔습니다!! 지금 스페이스바를 누르세요!!', '!! 입질 !!');
+        }
+      } else if (player.fishingState === 'biting') {
+        player.biteWindow--;
+        if (player.biteWindow <= 0) {
+          player.isFishing = false;
+          player.fishingState = 'idle';
+          playMissSound();
+          setStatus('물고기가 미끼만 먹고 도망갔습니다...', '놓침!');
+        }
+      }
+    }
+  }
+
+  drawScene();
+  requestAnimationFrame(update);
+}
+
+// --- 치카 피자 만들기 미니게임 ---
+const pizzaCanvas = document.getElementById('pizzaCanvas');
+const pCtx = pizzaCanvas.getContext('2d');
+let selectedTopping = 'sauce';
+let isDrawingPizza = false;
+let cheeseInterval = null;
+let lastMousePos = { x: 150, y: 150 };
+
+function startPizzaGame() {
+  openModal('pizza-modal');
+  resetPizza();
+}
+
+function resetPizza() {
+  pCtx.clearRect(0, 0, 300, 300);
+  pCtx.fillStyle = '#d99b52';
+  pCtx.beginPath();
+  pCtx.arc(150, 150, 130, 0, Math.PI * 2);
+  pCtx.fill();
+  pCtx.lineWidth = 10;
+  pCtx.strokeStyle = '#b5762e';
+  pCtx.stroke();
+}
+
+function selectTopping(type) {
+  selectedTopping = type;
+  document.querySelectorAll('#pizza-controls button').forEach(b => b.classList.remove('active'));
+  const activeBtn = document.getElementById('top-' + type);
+  if (activeBtn) activeBtn.classList.add('active');
+}
+
+function getPizzaPos(e) {
+  const rect = pizzaCanvas.getBoundingClientRect();
+  return {
+    x: (e.clientX - rect.left) * (pizzaCanvas.width / rect.width),
+    y: (e.clientY - rect.top) * (pizzaCanvas.height / rect.height)
+  };
+}
+
+function isOnPizza(x, y) {
+  const dx = x - 150;
+  const dy = y - 150;
+  return (dx * dx + dy * dy) <= 118 * 118;
+}
+
+function applyTopping(x, y) {
+  if (!isOnPizza(x, y)) return;
+
+  if (selectedTopping === 'sauce') {
+    pCtx.fillStyle = 'rgba(210, 35, 35, 0.75)';
+    pCtx.beginPath();
+    pCtx.arc(x, y, 18, 0, Math.PI * 2);
+    pCtx.fill();
+  } else if (selectedTopping === 'cheese') {
+    for (let i = 0; i < 6; i++) {
+      const ox = x + (Math.random() - 0.5) * 34;
+      const oy = y + (Math.random() - 0.5) * 34;
+      if (!isOnPizza(ox, oy)) continue;
+      pCtx.strokeStyle = '#ffeaa7';
+      pCtx.lineWidth = 3;
+      pCtx.beginPath();
+      pCtx.moveTo(ox, oy);
+      pCtx.lineTo(ox + (Math.random() - 0.5) * 14, oy + (Math.random() - 0.5) * 14);
+      pCtx.stroke();
+    }
+  } else if (selectedTopping === 'pepperoni') {
+    pCtx.fillStyle = '#a81c1c';
+    pCtx.beginPath();
+    pCtx.arc(x, y, 13, 0, Math.PI * 2);
+    pCtx.fill();
+    pCtx.fillStyle = '#ff7675';
+    pCtx.fillRect(x - 4, y - 3, 3, 3);
+    pCtx.fillRect(x + 3, y + 2, 3, 3);
+  } else if (selectedTopping === 'mushroom') {
+    pCtx.fillStyle = '#dfe6e9';
+    pCtx.beginPath();
+    pCtx.arc(x, y - 2, 10, Math.PI, 0);
+    pCtx.fill();
+    pCtx.fillRect(x - 3, y - 2, 6, 9);
+  } else if (selectedTopping === 'olive') {
+    pCtx.strokeStyle = '#2d3436';
+    pCtx.lineWidth = 4;
+    pCtx.beginPath();
+    pCtx.arc(x, y, 7, 0, Math.PI * 2);
+    pCtx.stroke();
+  }
+}
+
+pizzaCanvas.addEventListener('mousedown', (e) => {
+  isDrawingPizza = true;
+  lastMousePos = getPizzaPos(e);
+  applyTopping(lastMousePos.x, lastMousePos.y);
+  playTone(420, 'sine', 0.05, 0, 0.08);
+
+  if (selectedTopping === 'cheese') {
+    clearInterval(cheeseInterval);
+    cheeseInterval = setInterval(() => {
+      if (isDrawingPizza && selectedTopping === 'cheese') {
+        applyTopping(lastMousePos.x, lastMousePos.y);
+      }
+    }, 60);
+  }
+});
+
+pizzaCanvas.addEventListener('mousemove', (e) => {
+  lastMousePos = getPizzaPos(e);
+  if (isDrawingPizza && (selectedTopping === 'sauce' || selectedTopping === 'cheese')) {
+    applyTopping(lastMousePos.x, lastMousePos.y);
+  }
+});
+
+window.addEventListener('mouseup', () => {
+  isDrawingPizza = false;
+  clearInterval(cheeseInterval);
+});
+
+function captureAndSharePizza() {
+  const dataUrl = pizzaCanvas.toDataURL('image/png');
+  const now = new Date();
+  const timeStr = `${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`;
+  pizzaGallery.unshift({
+    author: playerName || '익명 낚시꾼',
+    time: timeStr,
+    img: dataUrl
+  });
+  saveGameData();
+  playCatchSound(false);
+  alert('피자 사진이 [피자 자랑 갤러리]에 저장·등록되었습니다!');
+}
+
+function openGallery() {
+  const list = document.getElementById('gallery-list');
+  list.innerHTML = '';
+  if (pizzaGallery.length === 0) {
+    list.innerHTML = '<p style="grid-column: 1/-1;">아직 등록된 피자 사진이 없습니다. 치카를 잡아 피자를 만들어 보세요!</p>';
+  } else {
+    pizzaGallery.forEach((item, idx) => {
+      const div = document.createElement('div');
+      div.className = 'gallery-card';
+      div.innerHTML = `
+        <img src="${item.img}" alt="피자 작품">
+        <div style="margin-top:6px; font-size:12px;">
+          <strong>#${pizzaGallery.length - idx} 제작자: ${item.author}</strong><br>
+          <span>등록 시간: ${item.time}</span>
+        </div>
+      `;
+      list.appendChild(div);
+    });
+  }
+  openModal('gallery-modal');
+}
+
+function finishPizzaGame() {
+  money += 300;
+  document.getElementById('hud-money').textContent = money;
+  saveGameData();
+  playCatchSound(true);
+  closeAllModals();
+  setStatus('치카의 피자 만들기를 완료하여 보너스 +300G를 받았습니다!');
+}
+
+// 페이지 로드 시 저장 데이터 복원 및 버전 UI 갱신
+if (loadGameData()) {
+  gameStarted = true;
+  document.getElementById('hud-name').textContent = playerName;
+  document.getElementById('hud-money').textContent = money;
+  const savedBait = baits.find(b => b.id === currentBaitId) || baits[0];
+  document.getElementById('hud-bait').textContent = savedBait.name;
+  document.getElementById('intro-modal').classList.add('hidden');
+  setStatus(`다시 오신 걸 환영합니다, ${playerName}님! 이전 기록이 유지되었습니다.`);
+}
+
+refreshVersionUI();
+update();
+</script>
+</body>
+</html>
