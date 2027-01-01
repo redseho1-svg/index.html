@@ -24,8 +24,8 @@
       to bottom,
       rgba(0,0,0,0) 0px,
       rgba(0,0,0,0) 2px,
-      rgba(0,0,0,0.38) 3px,
-      rgba(0,0,0,0.38) 4px
+      rgba(0,0,0,0.35) 3px,
+      rgba(0,0,0,0.35) 4px
     );
     pointer-events: none;
     z-index: 999;
@@ -63,7 +63,6 @@
     font-weight: bold;
     cursor: pointer;
     border-radius: 3px;
-    transition: 0.12s;
   }
   .btn:hover { background: #550000; color: #fff; border-color: #ff4444; }
   .btn-update {
@@ -232,7 +231,6 @@
 
 <div id="toast" class="toast"></div>
 
-<!-- 인트로 이름 설정 모달 -->
 <div id="modal-intro" class="modal-backdrop" style="display:flex;">
   <div class="modal-box" style="text-align:center; max-width:520px;">
     <canvas id="introCharCanvas" width="160" height="140" style="margin:0 auto 10px;"></canvas>
@@ -246,11 +244,10 @@
   </div>
 </div>
 
-<!-- 상점 모달 -->
 <div id="modal-shop" class="modal-backdrop">
   <div class="modal-box">
     <div class="modal-header">
-      <h2>심연의 상점 (미끼 & 물약) - 보유: <span id="shop-gold">0</span> G</h2>
+      <h2>심연의 상점 (미끼 &amp; 물약) - 보유: <span id="shop-gold">0</span> G</h2>
       <button type="button" class="btn" onclick="closeModal('modal-shop')">닫기</button>
     </div>
     <h3 style="margin:6px 0 10px; font-size:14px; color:#ff8888;">[미끼 상품 - 구매 시 5개 지급]</h3>
@@ -260,7 +257,6 @@
   </div>
 </div>
 
-<!-- 물고기 도감 모달 -->
 <div id="modal-dex" class="modal-backdrop">
   <div class="modal-box">
     <div class="modal-header">
@@ -271,7 +267,6 @@
   </div>
 </div>
 
-<!-- 퀘스트 모달 -->
 <div id="modal-quests" class="modal-backdrop">
   <div class="modal-box">
     <div class="modal-header">
@@ -283,7 +278,6 @@
   </div>
 </div>
 
-<!-- 피자 자랑 갤러리 모달 -->
 <div id="modal-gallery" class="modal-backdrop">
   <div class="modal-box">
     <div class="modal-header">
@@ -294,7 +288,6 @@
   </div>
 </div>
 
-<!-- 특수 어종 포획 선택 모달 -->
 <div id="modal-encounter" class="modal-backdrop">
   <div class="modal-box" style="text-align:center; max-width:460px;">
     <h2 id="enc-title" style="margin-bottom:12px;">특수 조우!</h2>
@@ -306,7 +299,6 @@
   </div>
 </div>
 
-<!-- 치카 피자 만들기 미니게임 모달 -->
 <div id="modal-pizza" class="modal-backdrop">
   <div class="modal-box" style="text-align:center;">
     <div class="modal-header">
@@ -314,3 +306,5 @@
       <button type="button" class="btn" onclick="closeModal('modal-pizza')">나가기</button>
     </div>
     <p style="font-size:12px; color:#ffaaaa; margin:4px 0;">재료를 선택하고 피자 위를 클릭하세요! <b>[치즈]는 마우스를 누르고 있는 동안 연속으로 뿌려집니다.</b></p>
+    <div class="pizza-tools">
+      <button type="button" class="btn pizza-tool-btn active" onclick="selectTopping('sauce', this)">토마토 소스</button>
