@@ -1,307 +1,318 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>노인의 결과 - 낚시 & 피자 미니게임 v2.0.0</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>노인의 결과 - 레트로 낚시 & 피자 미니게임 v2.1.0</title>
 <style>
+  @import url('https://googleapis.com');
   * { box-sizing: border-box; user-select: none; }
   body {
     margin: 0;
-    background: #000;
+    background-color: #050000;
     color: #ff2a2a;
-    font-family: 'Courier New', monospace;
+    font-family: 'Noto Sans KR', sans-serif;
     display: flex;
     flex-direction: column;
     align-items: center;
     min-height: 100vh;
     overflow-x: hidden;
   }
-  #topBar {
+  .crt-scanlines {
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(0,0,0,0) 0px,
+      rgba(0,0,0,0) 2px,
+      rgba(0,0,0,0.38) 3px,
+      rgba(0,0,0,0.38) 4px
+    );
+    pointer-events: none;
+    z-index: 999;
+  }
+  #top-bar {
     width: 100%;
-    max-width: 960px;
+    max-width: 980px;
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
-    align-items: center;
     justify-content: space-between;
-    padding: 8px 10px;
-    background: #0d0000;
-    border-bottom: 2px solid #990000;
-    font-size: 13px;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    background: #140000;
+    border: 2px solid #cc1111;
+    border-top: none;
+    box-shadow: 0 0 15px rgba(255, 20, 20, 0.35);
+    z-index: 10;
   }
-  .bar-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-  .badge {
-    padding: 3px 8px;
-    border: 1px solid #ff2a2a;
-    background: #1a0000;
-    color: #ff5555;
-    font-weight: bold;
-  }
-  button {
-    background: #1a0000;
-    color: #ff3b3b;
-    border: 1px solid #ff2a2a;
-    padding: 5px 9px;
-    font-family: inherit;
+  .badge-ver {
+    background: #330000;
+    border: 1px solid #ff3333;
+    color: #ff6666;
+    padding: 4px 8px;
     font-size: 12px;
     font-weight: bold;
-    cursor: pointer;
+    border-radius: 3px;
   }
-  button:hover { background: #440000; color: #fff; }
-  button:disabled { opacity: 0.45; cursor: not-allowed; }
-  #newVersionBtn {
-    border-color: #ffd700;
-    color: #ffd700;
-    background: #2b2200;
-    animation: pulse 1.2s infinite;
-  }
-  @keyframes pulse {
-    0%, 100% { box-shadow: 0 0 4px #ffd700; }
-    50% { box-shadow: 0 0 12px #ffd700; }
-  }
-  #gameWrap {
-    position: relative;
-    width: 960px;
-    max-width: 100vw;
-    height: 580px;
-    border: 2px solid #770000;
-    background: #000;
-    margin-top: 8px;
-    overflow: hidden;
-  }
-  canvas {
-    display: block;
-    width: 100%;
-    height: 100%;
-    image-rendering: pixelated;
-  }
-  #hudBar {
-    width: 960px;
-    max-width: 100vw;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 8px 10px;
-    background: #0a0000;
-    border: 1px solid #550000;
+  .btn {
+    background: #220000;
+    color: #ff3333;
+    border: 2px solid #cc1111;
+    padding: 6px 11px;
     font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+    border-radius: 3px;
+    transition: 0.12s;
   }
-  .modal {
-    position: absolute;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.92);
-    display: none;
-    flex-direction: column;
+  .btn:hover { background: #550000; color: #fff; border-color: #ff4444; }
+  .btn-update {
+    background: #332600;
+    color: #ffdd33;
+    border: 2px solid #ffcc00;
+    animation: pulseGlow 1.3s infinite alternate;
+  }
+  .btn-update:hover { background: #664d00; color: #fff; }
+  @keyframes pulseGlow {
+    from { box-shadow: 0 0 4px #ffcc00; }
+    to { box-shadow: 0 0 14px #ffee55; }
+  }
+  #stats-bar {
+    display: flex;
+    gap: 14px;
     align-items: center;
-    justify-content: center;
-    padding: 16px;
-    z-index: 20;
-    overflow-y: auto;
+    font-size: 13px;
+    font-weight: bold;
+    color: #ff7777;
   }
-  .modal.active { display: flex; }
-  .panel {
+  #game-wrapper {
+    position: relative;
+    margin-top: 10px;
+    border: 3px solid #cc1111;
+    box-shadow: 0 0 25px rgba(220, 20, 20, 0.4);
+    background: #000;
+  }
+  canvas { display: block; image-rendering: pixelated; }
+  #hud-bottom {
     width: 100%;
-    max-width: 780px;
-    max-height: 520px;
-    overflow-y: auto;
-    background: #0f0000;
-    border: 2px solid #ff2a2a;
-    padding: 16px;
-    box-shadow: 0 0 20px rgba(255, 0, 0, 0.35);
+    max-width: 980px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 14px;
+    background: #120000;
+    border: 2px solid #990000;
+    margin-top: 6px;
+    font-size: 13px;
+    color: #ff8888;
   }
-  .panel h2 { margin: 0 0 10px; color: #ff4444; border-bottom: 1px solid #660000; padding-bottom: 6px; }
-  .grid-2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
-  .card {
-    border: 1px solid #770000;
-    background: #180000;
-    padding: 8px;
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.86);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 500;
+    padding: 16px;
+  }
+  .modal-box {
+    background: #120000;
+    border: 3px solid #dd1111;
+    box-shadow: 0 0 30px rgba(255, 20, 20, 0.6);
+    max-width: 760px;
+    width: 100%;
+    max-height: 86vh;
+    overflow-y: auto;
+    padding: 20px;
+    color: #ff4444;
+    position: relative;
+  }
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 2px solid #880000;
+    padding-bottom: 10px;
+    margin-bottom: 14px;
+  }
+  .modal-header h2 { margin: 0; font-size: 18px; color: #ff2222; }
+  input[type="text"] {
+    background: #000;
+    border: 2px solid #cc1111;
+    color: #ff4444;
+    padding: 10px 14px;
+    font-size: 16px;
+    outline: none;
+    width: 240px;
+    text-align: center;
+  }
+  .grid-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 10px;
+  }
+  .card-item {
+    background: #1c0000;
+    border: 1px solid #880000;
+    padding: 10px;
+    border-radius: 4px;
     font-size: 12px;
   }
   .rarity-일반 { color: #bbbbbb; }
   .rarity-고급 { color: #55ff55; }
-  .rarity-희귀 { color: #55aaff; }
-  .rarity-영웅 { color: #d466ff; }
+  .rarity-희귀 { color: #44aaff; }
+  .rarity-영웅 { color: #cc55ff; }
   .rarity-전설 { color: #ffaa00; }
-  .rarity-신화 { color: #ff3366; font-weight: bold; }
-  input[type="text"] {
-    background: #000;
-    color: #ff4444;
-    border: 2px solid #ff2a2a;
-    padding: 8px 12px;
-    font-family: inherit;
-    font-size: 15px;
-    outline: none;
-  }
-  #dialogueBox {
-    position: absolute;
-    left: 20px;
-    right: 20px;
-    bottom: 16px;
-    background: rgba(10, 0, 0, 0.95);
-    border: 2px solid #ff2a2a;
-    padding: 12px 16px;
+  .rarity-신화 { color: #ff2244; text-shadow: 0 0 6px #ff0000; }
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #2a0000;
+    border: 2px solid #ff3333;
+    color: #fff;
+    padding: 10px 20px;
+    font-weight: bold;
+    font-size: 14px;
+    z-index: 800;
     display: none;
-    z-index: 15;
+    box-shadow: 0 0 15px #ff0000;
   }
-  #dialogueBox.active { display: block; }
-  .pizza-area {
+  .pizza-tools {
     display: flex;
     flex-wrap: wrap;
-    gap: 16px;
-    align-items: center;
-    justify-content: center;
+    gap: 8px;
+    margin: 10px 0;
   }
-  .gallery-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-    gap: 10px;
-    margin-top: 10px;
-  }
-  .gallery-item {
-    border: 1px solid #880000;
-    background: #160000;
-    padding: 8px;
-    text-align: center;
-    font-size: 12px;
-  }
-  .gallery-item img {
-    width: 140px;
-    height: 140px;
-    border: 1px solid #550000;
-    background: #000;
+  .pizza-tool-btn.active {
+    background: #770000;
+    border-color: #ffcc00;
+    color: #fff;
   }
 </style>
 </head>
 <body>
+<div class="crt-scanlines"></div>
 
-<div id="topBar">
-  <div class="bar-group">
-    <span class="badge" id="versionBadge">v2.0.0</span>
-    <button id="newVersionBtn" style="display:none;" onclick="applyNewVersion()">새로 나온 버전 (v2.0.0)</button>
-    <button onclick="openModal('changelogModal')">버전 기록</button>
-    <button onclick="openModal('tutorialModal')">조작법</button>
-    <button id="soundBtn" onclick="toggleSound()">소리: ON</button>
+<div id="top-bar">
+  <div style="display:flex; align-items:center; gap:8px;">
+    <span class="badge-ver" id="ver-badge">v2.1.0</span>
+    <button id="btn-update-now" class="btn btn-update" style="display:none;" onclick="applyGameUpdate()">업데이트 하기</button>
+    <button class="btn" onclick="openModal('modal-changelog')">버전 기록</button>
+    <button class="btn" onclick="openModal('modal-tutorial')">조작법</button>
   </div>
-  <div class="bar-group">
-    <span class="badge">이름: <span id="playerNameDisp">-</span></span>
-    <span class="badge">소지금: <span id="goldDisp">150</span> G</span>
-    <button onclick="openModal('shopModal')">상점 (미끼/물약)</button>
-    <button onclick="openModal('dexModal')">도감 (<span id="dexCountDisp">0</span>/70)</button>
-    <button onclick="openModal('questModal')">퀘스트</button>
-    <button onclick="openGallery()">피자 자랑</button>
+  <div id="stats-bar">
+    <span>낚시꾼: <strong id="ui-name">미설정</strong></span>
+    <span>소지금: <strong id="ui-gold">100</strong> G</span>
+    <span>도감: <strong id="ui-dex-count">0</strong>/70</span>
+    <span>미끼: <strong id="ui-bait">기본 지렁이</strong></span>
+  </div>
+  <div style="display:flex; gap:6px; flex-wrap:wrap;">
+    <button class="btn" onclick="openShop()">상점(미끼·물약)</button>
+    <button class="btn" onclick="openDex()">물고기 도감</button>
+    <button class="btn" onclick="openQuests()">퀘스트</button>
+    <button class="btn" onclick="openGallery()">피자 자랑</button>
+    <button class="btn" onclick="openNameChange()">이름 변경</button>
+    <button class="btn" id="btn-sound" onclick="toggleSound()">소리: ON</button>
   </div>
 </div>
 
-<div id="gameWrap">
-  <canvas id="gameCanvas" width="960" height="580"></canvas>
+<div id="game-wrapper">
+  <canvas id="gameCanvas" width="960" height="540"></canvas>
+</div>
 
-  <!-- 대화창 -->
-  <div id="dialogueBox">
-    <div id="dialogueSpeaker" style="font-weight:bold; color:#ffaa00; margin-bottom:6px;"></div>
-    <div id="dialogueText" style="margin-bottom:10px; line-height:1.5;"></div>
-    <div id="dialogueChoices" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
+<div id="hud-bottom">
+  <div id="status-text">W,A,S,D: 이동 | 연못 근처에서 SPACE: 낚싯대 던지기/챔질 | NPC 근처에서 E: 대화</div>
+  <div id="buff-text">활성 물약: 없음</div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<!-- 인트로 이름 설정 모달 -->
+<div id="modal-intro" class="modal-backdrop" style="display:flex;">
+  <div class="modal-box" style="text-align:center; max-width:520px;">
+    <canvas id="introCharCanvas" width="160" height="140" style="margin:0 auto 10px;"></canvas>
+    <h2 style="font-size:18px; margin-bottom:10px;">"반갑네. 난 노인의 결과네.<br>너의 이름은 뭐지?"</h2>
+    <p style="font-size:12px; color:#cc6666; margin-bottom:14px;">* 한 번 정한 이름과 낚시 기록은 새로고침(F5) 및 업데이트 후에도 유지됩니다.</p>
+    <div style="display:flex; justify-content:center; gap:8px; margin-bottom:10px;">
+      <input type="text" id="intro-name-input" placeholder="이름을 입력하세요 (최대 12자)" maxlength="12">
+      <button class="btn" style="padding:10px 18px; font-size:15px;" onclick="submitPlayerName()">이름 정하기</button>
+    </div>
+    <p id="intro-error" style="color:#ffcc00; font-size:12px; min-height:18px; margin:0;"></p>
   </div>
+</div>
 
-  <!-- 인트로 이름 설정 -->
-  <div id="introModal" class="modal active">
-    <div class="panel" style="text-align:center; max-width:520px;">
-      <canvas id="introCharCanvas" width="140" height="120" style="width:140px;height:120px;margin:0 auto 10px;"></canvas>
-      <h2>노인의 결과</h2>
-      <p style="font-size:15px; color:#ff6666;">"반갑네. 난 노인의 결과네. 너의 이름은 뭐지?"</p>
-      <div style="margin:14px 0;">
-        <input type="text" id="nameInput" maxlength="12" placeholder="이름 입력 (중복 불가)" />
-        <button onclick="confirmName()" style="padding:9px 14px; font-size:14px;">이름 정하기</button>
-      </div>
-      <div id="nameError" style="color:#ffd700; font-size:12px; min-height:18px;"></div>
+<!-- 상점 모달 -->
+<div id="modal-shop" class="modal-backdrop">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2>심연의 상점 (미끼 & 물약) - 보유: <span id="shop-gold">0</span> G</h2>
+      <button class="btn" onclick="closeModal('modal-shop')">닫기</button>
+    </div>
+    <h3 style="margin:6px 0 10px; font-size:14px; color:#ff8888;">[미끼 상품 - 구매 시 5개 지급]</h3>
+    <div id="shop-bait-list" class="grid-list"></div>
+    <h3 style="margin:16px 0 10px; font-size:14px; color:#ff8888;">[특수 물약 - 즉시 사용 (60초 지속)]</h3>
+    <div id="shop-potion-list" class="grid-list"></div>
+  </div>
+</div>
+
+<!-- 물고기 도감 모달 -->
+<div id="modal-dex" class="modal-backdrop">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2>물고기 도감 (<span id="dex-progress">0</span> / 70종 발견)</h2>
+      <button class="btn" onclick="closeModal('modal-dex')">닫기</button>
+    </div>
+    <div id="dex-list" class="grid-list"></div>
+  </div>
+</div>
+
+<!-- 퀘스트 모달 -->
+<div id="modal-quests" class="modal-backdrop">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2>NPC 퀘스트 목록</h2>
+      <button class="btn" onclick="closeModal('modal-quests')">닫기</button>
+    </div>
+    <p style="font-size:12px; color:#cc7777;">필드의 치카, 보니에게 E 키로 말을 걸어 퀘스트를 받고, 낚시로 해당 캐릭터를 잡아 미니게임을 클리어하면 완료됩니다.</p>
+    <div id="quest-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+  </div>
+</div>
+
+<!-- 피자 자랑 갤러리 모달 -->
+<div id="modal-gallery" class="modal-backdrop">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2>모두의 피자 자랑 갤러리</h2>
+      <button class="btn" onclick="closeModal('modal-gallery')">닫기</button>
+    </div>
+    <div id="gallery-list" class="grid-list"></div>
+  </div>
+</div>
+
+<!-- 특수 어종 포획 선택 모달 -->
+<div id="modal-encounter" class="modal-backdrop">
+  <div class="modal-box" style="text-align:center; max-width:460px;">
+    <h2 id="enc-title" style="margin-bottom:12px;">특수 조우!</h2>
+    <p id="enc-desc" style="font-size:15px; line-height:1.6; color:#ffaaaa; margin-bottom:20px;"></p>
+    <div style="display:flex; justify-content:center; gap:14px;">
+      <button class="btn" style="padding:10px 24px; font-size:15px;" onclick="acceptEncounter()">예 (미니게임 시작)</button>
+      <button class="btn" style="padding:10px 24px; font-size:15px;" onclick="closeModal('modal-encounter')">아니오</button>
     </div>
   </div>
+</div>
 
-  <!-- 조작법 -->
-  <div id="tutorialModal" class="modal">
-    <div class="panel" style="max-width:560px;">
-      <h2>조작법 및 가이드</h2>
-      <ul style="line-height:1.8; font-size:13px;">
-        <li><b>W / A / S / D</b> : 캐릭터 이동 (이동 중에는 낚싯대가 접힙니다)</li>
-        <li><b>Space (스페이스바)</b> : 연못 주변에서 앉아 낚싯대 던지기 / 입질(<b>!</b>) 시 챔질</li>
-        <li><b>E 키</b> : 필드 NPC(치카, 보니, 골든 프레디) 대화 및 미니게임 아이템 줍기</li>
-        <li><b>퀘스트 연동</b> : 치카·보니에게 퀘스트 수락 후, 낚시에서 해당 캐릭터를 잡아 미니게임을 클리어하면 완료!</li>
-      </ul>
-      <button onclick="closeModals()">닫기</button>
+<!-- 치카 피자 만들기 미니게임 모달 -->
+<div id="modal-pizza" class="modal-backdrop">
+  <div class="modal-box" style="text-align:center;">
+    <div class="modal-header">
+      <h2>치카의 무한 토핑 피자 만들기!</h2>
+      <button class="btn" onclick="closeModal('modal-pizza')">나가기</button>
     </div>
-  </div>
-
-  <!-- 버전 기록 -->
-  <div id="changelogModal" class="modal">
-    <div class="panel">
-      <h2>버전 기록 (0.0.0 규칙: 업데이트 . 밸런스 . 버그수정)</h2>
-      <p style="font-size:12px; color:#ffaaaa;">왼쪽(<b>X.0.0</b>): 신규 콘텐츠 업데이트 | 가운데(<b>0.X.0</b>): 밸런스 | 오른쪽(<b>0.0.X</b>): 버그 수정</p>
-      <div class="card" style="margin-bottom:8px;">
-        <b style="color:#ffd700;">v2.0.0 (대규모 업데이트)</b>
-        <ul>
-          <li>맵 크기 확장 및 카메라 추적 시스템 적용</li>
-          <li>필드 NPC 치카(컵케이크·턱받이), 보니, 골든 프레디 추가 (E 키 상호작용)</li>
-          <li>치카·보니 퀘스트와 낚시 조우 미니게임 클리어 자동 연동</li>
-          <li>등급별 물고기 70종 확장, 미끼 9종 및 버프 물약 4종 상점 추가</li>
-          <li>골든 프레디 '아이들 케이크 주기' (케이크 지급 시 6종 픽셀 가면 착용)</li>
-          <li>피자 자랑 전체 유저 커뮤니티 갤러리 확장</li>
-        </ul>
-      </div>
-      <div class="card">
-        <b>v1.1.1</b> : 0.0.0 버전 체계 및 신규 버전 알림 도입, 미끼 상점 가격 책정, 8비트 효과음 및 자동 저장
-      </div>
-      <div style="margin-top:10px;"><button onclick="closeModals()">닫기</button></div>
-    </div>
-  </div>
-
-  <!-- 상점 -->
-  <div id="shopModal" class="modal">
-    <div class="panel">
-      <h2>상점 - 미끼 & 물약 (보유: <span id="shopGold">0</span> G)</h2>
-      <h3 style="margin:8px 0 4px; color:#ffaa00;">[미끼 상품 - 구매 시 5개 지급]</h3>
-      <div id="baitShopList" class="grid-2"></div>
-      <h3 style="margin:14px 0 4px; color:#55ffff;">[특수 물약 - 구매 즉시 60초 적용]</h3>
-      <div id="potionShopList" class="grid-2"></div>
-      <div style="margin-top:12px;"><button onclick="closeModals()">닫기</button></div>
-    </div>
-  </div>
-
-  <!-- 도감 -->
-  <div id="dexModal" class="modal">
-    <div class="panel">
-      <h2>물고기 도감 (70종)</h2>
-      <div id="dexList" class="grid-2"></div>
-      <div style="margin-top:12px;"><button onclick="closeModals()">닫기</button></div>
-    </div>
-  </div>
-
-  <!-- 퀘스트 -->
-  <div id="questModal" class="modal">
-    <div class="panel" style="max-width:600px;">
-      <h2>진행 중인 퀘스트</h2>
-      <div id="questList"></div>
-      <div style="margin-top:12px;"><button onclick="closeModals()">닫기</button></div>
-    </div>
-  </div>
-
-  <!-- 치카 피자 만들기 -->
-  <div id="pizzaModal" class="modal">
-    <div class="panel">
-      <h2>치카의 피자 만들기 (토핑 무한 / 치즈는 꾹 눌러서 뿌리기)</h2>
-      <div class="pizza-area">
-        <canvas id="pizzaCanvas" width="280" height="280" style="border:2px solid #ffaa00; background:#1a0a00; cursor:crosshair;"></canvas>
-        <div style="flex:1; min-width:240px;">
-          <p style="font-size:12px;">재료를 선택한 뒤 피자 위를 클릭하거나 드래그하세요. <b>치즈</b>는 마우스를 누르고 있으면 연속으로 뿌려집니다!</p>
-          <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;" id="toppingBtns">
-            <button onclick="selectTopping('sauce')">토마토 소스</button>
-            <button onclick="selectTopping('cheese')">치즈 (꾹 누르기)</button>
-            <button onclick="selectTopping('pepperoni')">페퍼로니</button>
-            <button onclick="selectTopping('mushroom')">버섯</button>
-            <button onclick="selectTopping('olive')">올리브</button>
-            <button onclick="selectTopping('pepper')">피망</button>
-          </div>
-          <div style="font-size:12px; margin-bottom:10px;">현재 선택: <b id="curToppingDisp" style="color:#ffd700;">토마토 소스</b></div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button onclick="clearPizza()">도우 초기화</button>
-            <button onclick="sharePizzaPhoto()" style="border-color:#55ff55; color:#55ff55;">사진 찍어 자랑 올리기</button>
+    <p style="font-size:12px; color:#ffaaaa; margin:4px 0;">재료를 선택하고 피자 위를 클릭하세요! <b>[치즈]는 마우스를 누르고 있는 동안 연속으로 뿌려집니다.</b></p>
+    <div class="pizza-tools" id="pizza-tools">
+      <button class="btn pizza-tool-btn active" onclick="selectTopping('sauce', this)">토마토 소스</button>
+      <button class="btn pizza-tool-btn" onclick="selectTopping('cheese', this)">치즈 (꾹 누르기)</button>
