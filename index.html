@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>노인의 결과 - 레트로 낚시 & 피자 미니게임 v2.1.0</title>
+<title>노인의 결과 - 레트로 낚시 & 피자 미니게임 v2.1.1</title>
 <style>
-  * { box-sizing: border-box; user-select: none; }
+  * { box-sizing: border-box; }
   body {
     margin: 0;
     background-color: #050000;
@@ -16,19 +16,6 @@
     align-items: center;
     min-height: 100vh;
     overflow-x: hidden;
-  }
-  .crt-scanlines {
-    position: fixed;
-    inset: 0;
-    background: repeating-linear-gradient(
-      to bottom,
-      rgba(0,0,0,0) 0px,
-      rgba(0,0,0,0) 2px,
-      rgba(0,0,0,0.35) 3px,
-      rgba(0,0,0,0.35) 4px
-    );
-    pointer-events: none;
-    z-index: 999;
   }
   #top-bar {
     width: 100%;
@@ -108,7 +95,7 @@
   .modal-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.88);
+    background: rgba(0, 0, 0, 0.9);
     display: none;
     justify-content: center;
     align-items: center;
@@ -126,6 +113,7 @@
     padding: 20px;
     color: #ff4444;
     position: relative;
+    z-index: 510;
   }
   .modal-header {
     display: flex;
@@ -136,16 +124,22 @@
     margin-bottom: 14px;
   }
   .modal-header h2 { margin: 0; font-size: 18px; color: #ff2222; }
-  input[type="text"] {
-    background: #000;
-    border: 2px solid #cc1111;
-    color: #ff4444;
-    padding: 10px 14px;
+  #intro-name-input {
+    background: #000000;
+    border: 2px solid #ff3333;
+    color: #ffffff;
+    padding: 12px 14px;
     font-size: 16px;
     outline: none;
-    width: 240px;
+    width: 250px;
     text-align: center;
+    pointer-events: auto;
     user-select: text;
+    -webkit-user-select: text;
+  }
+  #intro-name-input:focus {
+    border-color: #ffcc00;
+    box-shadow: 0 0 10px #ffcc00;
   }
   .grid-list {
     display: grid;
@@ -195,11 +189,10 @@
 </style>
 </head>
 <body>
-<div class="crt-scanlines"></div>
 
 <div id="top-bar">
   <div style="display:flex; align-items:center; gap:8px;">
-    <span class="badge-ver" id="ver-badge">v2.1.0</span>
+    <span class="badge-ver" id="ver-badge">v2.1.1</span>
     <button type="button" id="btn-update-now" class="btn btn-update" style="display:none;" onclick="applyGameUpdate()">업데이트 하기</button>
     <button type="button" class="btn" onclick="openModal('modal-changelog')">버전 기록</button>
     <button type="button" class="btn" onclick="openModal('modal-tutorial')">조작법</button>
@@ -235,12 +228,12 @@
   <div class="modal-box" style="text-align:center; max-width:520px;">
     <canvas id="introCharCanvas" width="160" height="140" style="margin:0 auto 10px;"></canvas>
     <h2 style="font-size:18px; margin-bottom:10px;">"반갑네. 난 노인의 결과네.<br>너의 이름은 뭐지?"</h2>
-    <p style="font-size:12px; color:#cc6666; margin-bottom:14px;">* 한 번 정한 이름과 낚시 기록은 새로고침(F5) 및 업데이트 후에도 유지됩니다.</p>
+    <p style="font-size:12px; color:#cc6666; margin-bottom:14px;">* 아래 검은 네모 칸을 클릭해 이름을 적은 뒤 [이름 정하기]를 누르세요.</p>
     <div style="display:flex; justify-content:center; gap:8px; margin-bottom:10px;">
-      <input type="text" id="intro-name-input" placeholder="이름을 입력하세요 (최대 12자)" maxlength="12" onkeydown="if(event.key==='Enter') submitPlayerName()">
-      <button type="button" class="btn" style="padding:10px 18px; font-size:15px;" onclick="submitPlayerName()">이름 정하기</button>
+      <input type="text" id="intro-name-input" placeholder="여기에 이름 입력" maxlength="12" autocomplete="off">
+      <button type="button" id="btn-submit-name" class="btn" style="padding:10px 18px; font-size:15px;">이름 정하기</button>
     </div>
-    <p id="intro-error" style="color:#ffcc00; font-size:12px; min-height:18px; margin:0;"></p>
+    <p id="intro-error" style="color:#ffcc00; font-size:13px; min-height:20px; margin:0;"></p>
   </div>
 </div>
 
@@ -308,3 +301,5 @@
     <p style="font-size:12px; color:#ffaaaa; margin:4px 0;">재료를 선택하고 피자 위를 클릭하세요! <b>[치즈]는 마우스를 누르고 있는 동안 연속으로 뿌려집니다.</b></p>
     <div class="pizza-tools">
       <button type="button" class="btn pizza-tool-btn active" onclick="selectTopping('sauce', this)">토마토 소스</button>
+      <button type="button" class="btn pizza-tool-btn" onclick="selectTopping('cheese', this)">치즈 (꾹 누르기)</button>
+      <button type="button" class="btn pizza-tool-btn" onclick="selectTopping('pepperoni', this)">페퍼로니</button>
